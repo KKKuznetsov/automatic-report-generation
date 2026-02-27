@@ -1,0 +1,78 @@
+id: zavitok_distributor_shipments
+
+match:
+  supplier: "Завиток"
+  doc_type: "Дистрибьютор отгрузки"
+
+input:
+  file_type: excel
+  sheet_name: "Лист_1"
+  header_rows: [10, 11]
+
+hierarchy:
+  use_outline: true
+  auto_detail_level: false
+  detail_outline_level: 3
+
+  # эти 4 колонки "логических уровней" (левая часть отчёта)
+  levels:
+    - "Склад"
+    - "Клиент"
+    - "Адрес доставки"
+    - "Номенклатура"
+
+  # outline-level 0..3 -> канонические поля
+  level_to_canonical:
+    0: "Дистрибьютор_Филиал"
+    1: "Получатель_ЮЛ"
+    2: "Получатель_Факт. адрес"
+    3: "Номенклатура"
+
+template:
+  kind: distributor
+
+meta_fill:
+  "Файл": "{ФайлПоставщикаДанных}"
+  "Дистрибьютор_Название": "{ПоставщикДанных}"
+  "Месяц": "{Период}"
+  "Тип": "{ПериодОтчета}"
+
+# МЕТРИКИ БЕРЕМ ПО МЕСЯЦУ ИЗ РЕЕСТРА (Период)
+measures:
+  from_registry_period: true
+  registry_period_field: "Период"
+  date_format: "%d.%m.%Y"
+  qty_subheader: "Количество"
+  revenue_subheader: "Выручка"
+  map:
+    qty: "Отгрузки_УПАК."
+    revenue: "Сумма РУБ. ОПТ (с НДС)"
+
+transforms:
+  "Отгрузки_УПАК.": ["to_float"]
+  "Сумма РУБ. ОПТ (с НДС)": ["to_float"]
+
+# ФИЛЬТРЫ ПОСЛЕ УНИФИКАЦИИ (и частично ДО flatten)
+post_filters:
+  # 1) убрать "Итого" на outline уровне 0 (до flatten, чтобы не портить контекст)
+  exclude_totals:
+    enabled: true
+    apply_on: "raw"          # raw | canonical | both
+    outline_levels: [0]
+    columns: ["Склад"]
+    case_insensitive: true
+    patterns:
+      - "^итого$"
+
+  # 2) убрать строки без количества или с количеством = 0 (после мер/трансформов)
+  exclude_zero_qty:
+    enabled: true
+    column: "Отгрузки_УПАК."
+    drop_na: true
+    drop_zero: true
+
+dq:
+  required_columns:
+    - "Номенклатура"
+    - "Отгрузки_УПАК."
+  max_error_rate: 0.05

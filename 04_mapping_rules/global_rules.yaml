@@ -1,0 +1,19 @@
+default_max_error_rate: 0.05
+
+numeric_fields:
+  - "Отгрузки_УПАК."
+  - "Закупки_УПАК."
+  - "Продажи_УПАК."
+
+date_fields:
+  - "Дата накладной"
+
+strip_all_strings: true
+
+# Глобальные правила записи результата
+output:
+  # Глобально сохраняем только .xlsx (writer.py форсит это даже без передачи global_rules в cfg)
+  force_extension: ".xlsx"
+
+  # Писать xlsx через openpyxl
+  excel_writer_engine: "openpyxl"

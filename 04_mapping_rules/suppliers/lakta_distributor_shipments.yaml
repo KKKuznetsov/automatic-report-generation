@@ -1,0 +1,75 @@
+id: lakta_distributor_shipments
+
+match:
+  supplier: "Лакта"
+  doc_type: "Дистрибьютор отгрузки"
+
+input:
+  file_type: excel
+  sheet_name: "TDSheet"
+  header_rows: [9, 10]
+
+hierarchy:
+  use_outline: true
+  auto_detail_level: false
+  detail_outline_level: 1
+
+  # В этом отчёте “левая часть” фактически одна колонка,
+  # но движок ожидает декларацию логических уровней.
+  levels:
+    - "Контрагент"
+    - "Номенклатура, Базовая единица измерения"
+
+  # outline-level 0..1 -> поля, разрешённые шаблоном шапка_дистрибьютор.xlsx
+  level_to_canonical:
+    0: "Получатель_ЮЛ"
+    1: "Номенклатура"
+
+template:
+  kind: distributor
+
+meta_fill:
+  "Файл": "{ФайлПоставщикаДанных}"
+  "Дистрибьютор_Название": "{ПоставщикДанных}"
+  "Месяц": "{Период}"
+  "Тип": "{ПериодОтчета}"
+
+# Метрики уже “плоские” в отчёте → берём напрямую из колонок
+measures:
+  from_registry_period: false
+
+mapping:
+  rename:
+    "Сумма продажи в Руб.": "Сумма РУБ. ОПТ (без НДС)"
+    "Количество (в базовых единицах)": "Отгрузки_УПАК."
+
+transforms:
+  "Отгрузки_УПАК.": ["to_float"]
+  "Сумма РУБ. ОПТ (без НДС)": ["to_float"]
+
+post_filters:
+  # 1) убрать “Итого” на верхнем уровне, чтобы не записать контекст “Получатель_ЮЛ = Итого”
+  exclude_totals:
+    enabled: true
+    apply_on: "raw"          # raw | canonical | both
+    outline_levels: [0]
+    columns: ["Контрагент"]
+    case_insensitive: true
+    patterns:
+      - "^итого$"
+      - "^итого\\b.*$"
+
+  # 2) убрать строки без количества или с количеством = 0 (после трансформов)
+  exclude_zero_qty:
+    enabled: true
+    column: "Отгрузки_УПАК."
+    drop_na: true
+    drop_zero: true
+
+dq:
+  required_columns:
+    - "Получатель_ЮЛ"
+    - "Сумма РУБ. ОПТ (без НДС)"
+    - "Номенклатура"
+    - "Отгрузки_УПАК."
+  max_error_rate: 0.05

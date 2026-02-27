@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+
+# Env / secrets
+.env
+
+# Logs
+logs/
+*.log
+
+# Data & office files (обычно лучше не пушить)
+data/
+*.csv
+*.xlsx
+*.xls
+~$*.xlsx
+
+# OS
+Thumbs.db
+.DS_Store
